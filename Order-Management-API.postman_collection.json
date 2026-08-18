@@ -1,0 +1,264 @@
+{
+  "info": {
+    "_postman_id": "order-management-api-v1",
+    "name": "Order Management API",
+    "description": "REST API for Order Management System\n\n**Base URL:** `http://localhost:3000/api/v1`\n\n## Quick Start\n1. Register atau Login\n2. Token JWT akan otomatis tersimpan ke variable `{{token}}`\n3. Semua endpoint yang butuh auth sudah menggunakan `{{token}}` secara otomatis\n\n## Variables\n- `{{base_url}}` → `http://localhost:3000/api/v1`\n- `{{token}}` → JWT token (otomatis diisi setelah Login/Register)\n- `{{product_id}}` → ID produk untuk testing\n- `{{order_id}}` → ID order untuk testing",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "base_url", "value": "http://localhost:3000/api/v1", "type": "string"},
+    {"key": "token", "value": "", "type": "string"},
+    {"key": "product_id", "value": "1", "type": "string"},
+    {"key": "order_id", "value": "1", "type": "string"}
+  ],
+  "item": [
+    {
+      "name": "🔐 Auth",
+      "item": [
+        {
+          "name": "Register",
+          "event": [{"listen": "test","script": {"exec": ["if (pm.response.code === 201) {","    const json = pm.response.json();","    pm.collectionVariables.set('token', json.data.token);","    pm.test('Registration successful', () => { pm.expect(json.success).to.be.true; });","}"],"type": "text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type","value": "application/json"}],
+            "body": {"mode": "raw","raw": "{\n  \"name\": \"John Doe\",\n  \"email\": \"john@example.com\",\n  \"password\": \"Password123\"\n}","options": {"raw": {"language": "json"}}},
+            "url": {"raw": "{{base_url}}/auth/register","host": ["{{base_url}}"],"path": ["auth","register"]},
+            "description": "Daftarkan akun baru.\n\n**Rules:**\n- name: min 2, max 100 char\n- email: format valid\n- password: min 8 char, ada huruf kapital & angka\n\n**Response:** 201 sukses, 409 email sudah ada, 422 validasi gagal\n\n> Token otomatis disimpan ke {{token}}"
+          },
+          "response": [
+            {"name": "201 - Success","status": "Created","code": 201,"_postman_previewlanguage": "json","body": "{\n  \"success\": true,\n  \"message\": \"Registration successful.\",\n  \"data\": {\n    \"user\": {\"id\": 1,\"name\": \"John Doe\",\"email\": \"john@example.com\"},\n    \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\"\n  }\n}"},
+            {"name": "409 - Email Exists","status": "Conflict","code": 409,"body": "{\n  \"success\": false,\n  \"message\": \"Email is already registered.\",\n  \"error\": {\"code\": \"EMAIL_ALREADY_EXISTS\"}\n}"},
+            {"name": "422 - Validation Error","status": "Unprocessable Entity","code": 422,"body": "{\n  \"success\": false,\n  \"message\": \"Validation failed.\",\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"details\": [\n      {\"field\": \"name\", \"message\": \"Name must be between 2 and 100 characters.\"},\n      {\"field\": \"email\", \"message\": \"Email must be a valid email address.\"},\n      {\"field\": \"password\", \"message\": \"Password must be at least 8 characters.\"}\n    ]\n  }\n}"}
+          ]
+        },
+        {
+          "name": "Login",
+          "event": [{"listen": "test","script": {"exec": ["if (pm.response.code === 200) {","    const json = pm.response.json();","    pm.collectionVariables.set('token', json.data.token);","    pm.test('Login successful', () => { pm.expect(json.success).to.be.true; });","}"],"type": "text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type","value": "application/json"}],
+            "body": {"mode": "raw","raw": "{\n  \"email\": \"john@example.com\",\n  \"password\": \"Password123\"\n}","options": {"raw": {"language": "json"}}},
+            "url": {"raw": "{{base_url}}/auth/login","host": ["{{base_url}}"],"path": ["auth","login"]},
+            "description": "Login dan dapatkan JWT token.\n\n**Response:** 200 sukses, 401 salah kredensial\n\n> Token otomatis disimpan ke {{token}}"
+          },
+          "response": [
+            {"name": "200 - Success","status": "OK","code": 200,"body": "{\n  \"success\": true,\n  \"message\": \"Login successful.\",\n  \"data\": {\n    \"user\": {\"id\": 1,\"name\": \"John Doe\",\"email\": \"john@example.com\"},\n    \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\"\n  }\n}"},
+            {"name": "401 - Invalid Credentials","status": "Unauthorized","code": 401,"body": "{\n  \"success\": false,\n  \"message\": \"Invalid email or password.\",\n  \"error\": {\"code\": \"INVALID_CREDENTIALS\"}\n}"}
+          ]
+        },
+        {
+          "name": "Get My Profile",
+          "request": {
+            "auth": {"type": "bearer","bearer": [{"key": "token","value": "{{token}}","type": "string"}]},
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{base_url}}/auth/me","host": ["{{base_url}}"],"path": ["auth","me"]},
+            "description": "Ambil profil user yang sedang login.\n\n**Auth:** Bearer {{token}} required\n\n**Response:** 200 profil user (tanpa password), 401 token tidak valid"
+          },
+          "response": [
+            {"name": "200 - Profile","status": "OK","code": 200,"body": "{\n  \"success\": true,\n  \"message\": \"User profile retrieved.\",\n  \"data\": {\n    \"user\": {\n      \"id\": 1,\"name\": \"John Doe\",\"email\": \"john@example.com\",\n      \"created_at\": \"2026-08-18T08:16:27.000Z\",\n      \"updated_at\": \"2026-08-18T08:16:27.000Z\"\n    }\n  }\n}"},
+            {"name": "401 - Token Missing","status": "Unauthorized","code": 401,"body": "{\n  \"success\": false,\n  \"message\": \"Access token is required.\",\n  \"error\": {\"code\": \"TOKEN_MISSING\"}\n}"}
+          ]
+        }
+      ]
+    },
+    {
+      "name": "📦 Products",
+      "item": [
+        {
+          "name": "Get All Products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/products?page=1&limit=10&search=",
+              "host": ["{{base_url}}"],"path": ["products"],
+              "query": [
+                {"key": "page","value": "1","description": "Halaman (default: 1)"},
+                {"key": "limit","value": "10","description": "Jumlah per halaman (max: 100)"},
+                {"key": "search","value": "","description": "Cari berdasarkan nama atau deskripsi"}
+              ]
+            },
+            "description": "Ambil semua produk. Mendukung pagination dan pencarian.\n\n**Auth:** Tidak diperlukan (public)\n\n**Query Params:**\n- page: integer (default 1)\n- limit: integer (default 10, max 100)\n- search: string (cari nama/deskripsi)"
+          },
+          "response": [
+            {"name": "200 - Product List","status": "OK","code": 200,"body": "{\n  \"success\": true,\n  \"message\": \"Products retrieved successfully.\",\n  \"data\": {\n    \"products\": [\n      {\n        \"id\": 1,\"name\": \"Laptop Pro 14\",\n        \"description\": \"Laptop untuk kebutuhan kerja.\",\n        \"price\": \"12500000.00\",\"stock\": 10,\n        \"created_at\": \"2026-08-18T00:00:00.000Z\",\n        \"updated_at\": \"2026-08-18T00:00:00.000Z\"\n      }\n    ],\n    \"pagination\": {\"page\": 1,\"limit\": 10,\"total\": 5,\"totalPages\": 1}\n  }\n}"}
+          ]
+        },
+        {
+          "name": "Get Product by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{base_url}}/products/{{product_id}}","host": ["{{base_url}}"],"path": ["products","{{product_id}}"]},
+            "description": "Ambil detail satu produk berdasarkan ID.\n\n**Auth:** Tidak diperlukan\n\n**Response:** 200 detail produk, 404 tidak ditemukan"
+          },
+          "response": [
+            {"name": "200 - Product Detail","status": "OK","code": 200,"body": "{\n  \"success\": true,\n  \"message\": \"Product retrieved successfully.\",\n  \"data\": {\n    \"product\": {\n      \"id\": 1,\"name\": \"Laptop Pro 14\",\n      \"description\": \"Laptop untuk kebutuhan kerja.\",\n      \"price\": \"12500000.00\",\"stock\": 10,\n      \"created_at\": \"2026-08-18T00:00:00.000Z\",\n      \"updated_at\": \"2026-08-18T00:00:00.000Z\"\n    }\n  }\n}"},
+            {"name": "404 - Not Found","status": "Not Found","code": 404,"body": "{\n  \"success\": false,\n  \"message\": \"Product not found.\",\n  \"error\": {\"code\": \"PRODUCT_NOT_FOUND\"}\n}"}
+          ]
+        },
+        {
+          "name": "Create Product",
+          "event": [{"listen": "test","script": {"exec": ["if (pm.response.code === 201) {","    const json = pm.response.json();","    pm.collectionVariables.set('product_id', json.data.product.id);","    pm.test('Product created', () => { pm.expect(json.success).to.be.true; });","}"],"type": "text/javascript"}}],
+          "request": {
+            "auth": {"type": "bearer","bearer": [{"key": "token","value": "{{token}}","type": "string"}]},
+            "method": "POST",
+            "header": [{"key": "Content-Type","value": "application/json"}],
+            "body": {"mode": "raw","raw": "{\n  \"name\": \"Mechanical Keyboard Pro\",\n  \"description\": \"Keyboard mechanical TKL dengan switch Cherry MX Red.\",\n  \"price\": 950000,\n  \"stock\": 30\n}","options": {"raw": {"language": "json"}}},
+            "url": {"raw": "{{base_url}}/products","host": ["{{base_url}}"],"path": ["products"]},
+            "description": "Buat produk baru.\n\n**Auth:** Bearer {{token}} required\n\n**Body:**\n- name (required): max 150 char\n- description (optional): nullable\n- price (required): >= 0\n- stock (required): integer >= 0\n\n> product_id otomatis disimpan ke {{product_id}}"
+          },
+          "response": [
+            {"name": "201 - Created","status": "Created","code": 201,"body": "{\n  \"success\": true,\n  \"message\": \"Product created successfully.\",\n  \"data\": {\n    \"product\": {\n      \"id\": 6,\"name\": \"Mechanical Keyboard Pro\",\n      \"description\": \"Keyboard mechanical TKL.\",\n      \"price\": \"950000.00\",\"stock\": 30,\n      \"created_at\": \"2026-08-18T09:00:00.000Z\",\n      \"updated_at\": \"2026-08-18T09:00:00.000Z\"\n    }\n  }\n}"}
+          ]
+        },
+        {
+          "name": "Update Product - PUT (Full)",
+          "request": {
+            "auth": {"type": "bearer","bearer": [{"key": "token","value": "{{token}}","type": "string"}]},
+            "method": "PUT",
+            "header": [{"key": "Content-Type","value": "application/json"}],
+            "body": {"mode": "raw","raw": "{\n  \"name\": \"Mechanical Keyboard Pro Updated\",\n  \"description\": \"Deskripsi baru yang sudah diperbarui.\",\n  \"price\": 975000,\n  \"stock\": 25\n}","options": {"raw": {"language": "json"}}},
+            "url": {"raw": "{{base_url}}/products/{{product_id}}","host": ["{{base_url}}"],"path": ["products","{{product_id}}"]},
+            "description": "Update penuh (full replace) sebuah produk. Semua field wajib diisi.\n\n**Auth:** Bearer {{token}} required\n\n**Response:** 200 updated, 404 tidak ditemukan"
+          },
+          "response": [
+            {"name": "200 - Updated","status": "OK","code": 200,"body": "{\n  \"success\": true,\n  \"message\": \"Product updated successfully.\",\n  \"data\": {\n    \"product\": {\n      \"id\": 6,\"name\": \"Mechanical Keyboard Pro Updated\",\n      \"price\": \"975000.00\",\"stock\": 25,\n      \"updated_at\": \"2026-08-18T09:10:00.000Z\"\n    }\n  }\n}"}
+          ]
+        },
+        {
+          "name": "Update Product - PATCH (Partial)",
+          "request": {
+            "auth": {"type": "bearer","bearer": [{"key": "token","value": "{{token}}","type": "string"}]},
+            "method": "PATCH",
+            "header": [{"key": "Content-Type","value": "application/json"}],
+            "body": {"mode": "raw","raw": "{\n  \"stock\": 100\n}","options": {"raw": {"language": "json"}}},
+            "url": {"raw": "{{base_url}}/products/{{product_id}}","host": ["{{base_url}}"],"path": ["products","{{product_id}}"]},
+            "description": "Update sebagian field produk. Hanya kirim field yang ingin diubah.\n\n**Auth:** Bearer {{token}} required\n\n**Contoh hanya update stok:**\n```json\n{ \"stock\": 100 }\n```"
+          },
+          "response": [
+            {"name": "200 - Patched","status": "OK","code": 200,"body": "{\n  \"success\": true,\n  \"message\": \"Product patched successfully.\",\n  \"data\": {\n    \"product\": {\n      \"id\": 6,\"name\": \"Mechanical Keyboard Pro Updated\",\n      \"price\": \"975000.00\",\"stock\": 100\n    }\n  }\n}"}
+          ]
+        },
+        {
+          "name": "Delete Product",
+          "request": {
+            "auth": {"type": "bearer","bearer": [{"key": "token","value": "{{token}}","type": "string"}]},
+            "method": "DELETE",
+            "header": [],
+            "url": {"raw": "{{base_url}}/products/{{product_id}}","host": ["{{base_url}}"],"path": ["products","{{product_id}}"]},
+            "description": "Hapus sebuah produk.\n\n**Auth:** Bearer {{token}} required\n\n⚠️ Produk tidak bisa dihapus jika masih ada di order_items (FK RESTRICT).\n\n**Response:** 200 deleted, 404 tidak ditemukan, 409 masih dipakai order"
+          },
+          "response": [
+            {"name": "200 - Deleted","status": "OK","code": 200,"body": "{\n  \"success\": true,\n  \"message\": \"Product deleted successfully.\"\n}"},
+            {"name": "409 - Referenced by Orders","status": "Conflict","code": 409,"body": "{\n  \"success\": false,\n  \"message\": \"Cannot delete: this record is referenced by other data.\",\n  \"error\": {\"code\": \"REFERENCE_CONSTRAINT\"}\n}"}
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🛒 Orders",
+      "item": [
+        {
+          "name": "Get My Orders",
+          "request": {
+            "auth": {"type": "bearer","bearer": [{"key": "token","value": "{{token}}","type": "string"}]},
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/orders?page=1&limit=10&status=",
+              "host": ["{{base_url}}"],"path": ["orders"],
+              "query": [
+                {"key": "page","value": "1"},
+                {"key": "limit","value": "10"},
+                {"key": "status","value": "","description": "pending | processing | completed | cancelled"}
+              ]
+            },
+            "description": "Ambil semua pesanan milik user yang sedang login.\n\n**Auth:** Bearer {{token}} required\n\n**Query Params:**\n- page, limit: pagination\n- status: filter pending|processing|completed|cancelled"
+          },
+          "response": [
+            {"name": "200 - My Orders","status": "OK","code": 200,"body": "{\n  \"success\": true,\n  \"message\": \"Orders retrieved successfully.\",\n  \"data\": {\n    \"orders\": [\n      {\n        \"id\": 1,\"order_number\": \"ORD-20260818-3GBFO\",\n        \"status\": \"pending\",\"total_amount\": \"198000.00\",\n        \"created_at\": \"2026-08-18T08:18:16.000Z\",\n        \"updated_at\": \"2026-08-18T08:18:16.000Z\"\n      }\n    ],\n    \"pagination\": {\"page\": 1,\"limit\": 10,\"total\": 1,\"totalPages\": 1}\n  }\n}"}
+          ]
+        },
+        {
+          "name": "Get Order by ID",
+          "request": {
+            "auth": {"type": "bearer","bearer": [{"key": "token","value": "{{token}}","type": "string"}]},
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{base_url}}/orders/{{order_id}}","host": ["{{base_url}}"],"path": ["orders","{{order_id}}"]},
+            "description": "Ambil detail order beserta semua item pesanan.\n\n**Auth:** Bearer {{token}} required\n\n**Ownership:** User hanya bisa lihat order milik sendiri. Order orang lain → 403 FORBIDDEN.\n\n**Response:** 200 detail order+items, 403 bukan milik user, 404 tidak ada"
+          },
+          "response": [
+            {"name": "200 - Order Detail","status": "OK","code": 200,"body": "{\n  \"success\": true,\n  \"message\": \"Order retrieved successfully.\",\n  \"data\": {\n    \"order\": {\n      \"id\": 1,\"user_id\": 1,\"order_number\": \"ORD-20260818-3GBFO\",\n      \"status\": \"pending\",\"total_amount\": \"198000.00\",\n      \"user_name\": \"John Doe\",\"user_email\": \"john@example.com\",\n      \"items\": [\n        {\n          \"id\": 1,\"product_id\": 1,\"quantity\": 2,\n          \"price\": \"99000.00\",\"subtotal\": \"198000.00\",\n          \"product_name\": \"Test Product\"\n        }\n      ]\n    }\n  }\n}"},
+            {"name": "403 - Forbidden","status": "Forbidden","code": 403,"body": "{\n  \"success\": false,\n  \"message\": \"You are not authorized to view this order.\",\n  \"error\": {\"code\": \"FORBIDDEN\"}\n}"}
+          ]
+        },
+        {
+          "name": "Create Order",
+          "event": [{"listen": "test","script": {"exec": ["if (pm.response.code === 201) {","    const json = pm.response.json();","    pm.collectionVariables.set('order_id', json.data.order.id);","    pm.test('Order created', () => {","        pm.expect(json.success).to.be.true;","        pm.expect(json.data.order.status).to.equal('pending');","    });","}"],"type": "text/javascript"}}],
+          "request": {
+            "auth": {"type": "bearer","bearer": [{"key": "token","value": "{{token}}","type": "string"}]},
+            "method": "POST",
+            "header": [{"key": "Content-Type","value": "application/json"}],
+            "body": {"mode": "raw","raw": "{\n  \"items\": [\n    {\n      \"product_id\": 1,\n      \"quantity\": 1\n    },\n    {\n      \"product_id\": 2,\n      \"quantity\": 2\n    }\n  ]\n}","options": {"raw": {"language": "json"}}},
+            "url": {"raw": "{{base_url}}/orders","host": ["{{base_url}}"],"path": ["orders"]},
+            "description": "Buat pesanan baru dengan transaksi atomik.\n\n**Auth:** Bearer {{token}} required\n\n**Body:**\n- items[].product_id: ID produk\n- items[].quantity: jumlah (min 1)\n\n**Business Logic (Atomic Transaction):**\n1. Cek duplikat product_id\n2. BEGIN\n3. SELECT ... FOR UPDATE (lock stok)\n4. Validasi produk & stok cukup\n5. Snapshot harga\n6. Hitung subtotal & total\n7. Generate order_number\n8. INSERT orders\n9. INSERT order_items (bulk)\n10. Decrement stok\n11. COMMIT / ROLLBACK\n\n**Response:** 201 order+items, 400 stok habis/duplikat, 404 produk tidak ada\n\n> order_id otomatis disimpan ke {{order_id}}"
+          },
+          "response": [
+            {"name": "201 - Order Created","status": "Created","code": 201,"body": "{\n  \"success\": true,\n  \"message\": \"Order created successfully.\",\n  \"data\": {\n    \"order\": {\n      \"id\": 2,\"user_id\": 1,\n      \"order_number\": \"ORD-20260818-X9K2P\",\n      \"status\": \"pending\",\n      \"total_amount\": \"14200000.00\",\n      \"user_name\": \"John Doe\",\"user_email\": \"john@example.com\",\n      \"items\": [\n        {\"id\": 1,\"product_id\": 1,\"quantity\": 1,\"price\": \"12500000.00\",\"subtotal\": \"12500000.00\",\"product_name\": \"Laptop Pro 14\"},\n        {\"id\": 2,\"product_id\": 2,\"quantity\": 2,\"price\": \"850000.00\",\"subtotal\": \"1700000.00\",\"product_name\": \"Mechanical Keyboard\"}\n      ]\n    }\n  }\n}"},
+            {"name": "400 - Insufficient Stock","status": "Bad Request","code": 400,"body": "{\n  \"success\": false,\n  \"message\": \"Insufficient stock for \\\"Laptop Pro 14\\\". Available: 10, requested: 9999.\",\n  \"error\": {\"code\": \"INSUFFICIENT_STOCK\"}\n}"},
+            {"name": "400 - Duplicate product_id","status": "Bad Request","code": 400,"body": "{\n  \"success\": false,\n  \"message\": \"Duplicate product_id in items. Each product can only appear once per order.\",\n  \"error\": {\"code\": \"DUPLICATE_PRODUCT_IN_ORDER\"}\n}"}
+          ]
+        },
+        {
+          "name": "Update Order Status",
+          "request": {
+            "auth": {"type": "bearer","bearer": [{"key": "token","value": "{{token}}","type": "string"}]},
+            "method": "PATCH",
+            "header": [{"key": "Content-Type","value": "application/json"}],
+            "body": {"mode": "raw","raw": "{\n  \"status\": \"processing\"\n}","options": {"raw": {"language": "json"}}},
+            "url": {"raw": "{{base_url}}/orders/{{order_id}}/status","host": ["{{base_url}}"],"path": ["orders","{{order_id}}","status"]},
+            "description": "Update status pesanan dengan validasi transisi.\n\n**Auth:** Bearer {{token}} required\n\n**Transisi yang valid:**\n```\npending    → processing  ✅\npending    → cancelled   ✅ (stok dikembalikan)\nprocessing → completed   ✅\nprocessing → cancelled   ✅ (stok dikembalikan)\ncompleted  → (terminal, tidak bisa diubah)\ncancelled  → (terminal, tidak bisa diubah)\n```\n\n**Response:** 200 status diupdate, 400 transisi tidak valid, 403 bukan milik user, 404 tidak ada"
+          },
+          "response": [
+            {"name": "200 - Status Updated","status": "OK","code": 200,"body": "{\n  \"success\": true,\n  \"message\": \"Order status updated to \\\"processing\\\".\",\n  \"data\": {\n    \"order\": {\n      \"id\": 2,\"order_number\": \"ORD-20260818-X9K2P\",\n      \"status\": \"processing\",\"total_amount\": \"14200000.00\"\n    }\n  }\n}"},
+            {"name": "400 - Invalid Transition","status": "Bad Request","code": 400,"body": "{\n  \"success\": false,\n  \"message\": \"Cannot transition order from \\\"processing\\\" to \\\"pending\\\". Allowed transitions: completed, cancelled.\",\n  \"error\": {\"code\": \"INVALID_STATUS_TRANSITION\"}\n}"}
+          ]
+        },
+        {
+          "name": "Cancel Order (DELETE)",
+          "request": {
+            "auth": {"type": "bearer","bearer": [{"key": "token","value": "{{token}}","type": "string"}]},
+            "method": "DELETE",
+            "header": [],
+            "url": {"raw": "{{base_url}}/orders/{{order_id}}","host": ["{{base_url}}"],"path": ["orders","{{order_id}}"]},
+            "description": "Batalkan pesanan dan kembalikan stok produk.\n\n**Auth:** Bearer {{token}} required\n\n⚠️ Hanya order dengan status PENDING yang bisa dibatalkan.\n\n**Business Logic (Atomic Transaction):**\n1. Verifikasi ownership\n2. Cek status = pending\n3. BEGIN\n4. Kembalikan stok setiap item\n5. Update status → cancelled\n6. COMMIT\n\n**Response:** 200 cancelled+stok dikembalikan, 400 bukan pending, 403 bukan milik user"
+          },
+          "response": [
+            {"name": "200 - Cancelled","status": "OK","code": 200,"body": "{\n  \"success\": true,\n  \"message\": \"Order cancelled successfully. Stock has been restored.\"\n}"},
+            {"name": "400 - Not Cancellable","status": "Bad Request","code": 400,"body": "{\n  \"success\": false,\n  \"message\": \"Only orders with status \\\"pending\\\" can be cancelled. Current status: \\\"processing\\\".\",\n  \"error\": {\"code\": \"ORDER_NOT_CANCELLABLE\"}\n}"}
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🏥 Health Check",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "http://localhost:3000/health","protocol": "http","host": ["localhost"],"port": "3000","path": ["health"]},
+            "description": "Cek apakah server sedang berjalan."
+          },
+          "response": [
+            {"name": "200 - Healthy","status": "OK","code": 200,"body": "{\n  \"success\": true,\n  \"message\": \"Service is running\",\n  \"data\": {\n    \"service\": \"order-management-api\",\n    \"version\": \"1.0.0\",\n    \"timestamp\": \"2026-08-18T08:14:38.342Z\"\n  }\n}"}
+          ]
+        }
+      ]
+    }
+  ]
+}
